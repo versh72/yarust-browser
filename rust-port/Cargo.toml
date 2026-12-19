@@ -1,0 +1,14 @@
+# Rust | browser.exe and browser.dll | Windows x64 | Yandex 26.11.2.1267
+[package]
+name = "yandex-browser-port"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+path = "recovered.rs"
+
+[dependencies]
+brotli-decompressor = "6.4.2"
+flate2 = "1.1.11"
+simd-adler32 = "0.3.10"

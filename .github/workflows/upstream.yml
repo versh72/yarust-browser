@@ -1,0 +1,21 @@
+name: Monitor Yandex Browser
+on:
+  schedule:
+    - cron: '27 6,18 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency: upstream-monitor
+jobs:
+  watch:
+    if: github.repository == 'versh72/yarust-browser' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: node --test tools/upstream.test.mjs
+      - run: node tools/upstream.mjs --create-issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

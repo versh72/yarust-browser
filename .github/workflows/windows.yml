@@ -1,0 +1,66 @@
+name: Windows x64
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    outputs:
+      browser: ${{ steps.targets.outputs.browser }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: node --test tools/upstream.test.mjs
+      - run: cargo test --release --locked --manifest-path rust-port/Cargo.toml
+      - run: cargo test --release --locked --manifest-path rust-port/updates/Cargo.toml
+      - id: targets
+        shell: pwsh
+        run: |
+          $metadata = cargo metadata --format-version 1 --no-deps --locked --manifest-path rust-port/Cargo.toml | ConvertFrom-Json
+          if ($LASTEXITCODE) { exit 1 }
+          $browser = $metadata.packages.targets | Where-Object { $_.name -eq 'yarust-browser' -and $_.kind -contains 'bin' }
+          if ($browser) { 'browser=yes' >> $env:GITHUB_OUTPUT }
+          else { 'Library only. No executable to release.' >> $env:GITHUB_STEP_SUMMARY }
+  publish:
+    needs: verify
+    if: needs.verify.outputs.browser == 'yes' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'versh72/yarust-browser'
+    runs-on: windows-latest
+    concurrency: stable-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - id: version
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $meta = cargo metadata --format-version 1 --no-deps --locked --manifest-path rust-port/Cargo.toml | ConvertFrom-Json
+          if ($LASTEXITCODE) { exit 1 }
+          $version = ($meta.packages | Where-Object name -eq 'yandex-browser-port').version
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected stable x.y.z' }
+          $releases = gh api --paginate "repos/$env:GITHUB_REPOSITORY/releases" --jq '.[].tag_name'
+          if ($LASTEXITCODE) { exit 1 }
+          foreach ($tag in $releases) {
+            if ($tag -match '^v(\d+\.\d+\.\d+)$' -and [version]$Matches[1] -ge [version]$version) { exit 0 }
+          }
+          "tag=v$version" >> $env:GITHUB_OUTPUT
+      - if: steps.version.outputs.tag
+        run: cargo build --locked --release --manifest-path rust-port/Cargo.toml --target-dir dist --target x86_64-pc-windows-msvc --bin yarust-browser
+      - if: steps.version.outputs.tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        shell: pwsh
+        run: |
+          $head = gh api "repos/$env:GITHUB_REPOSITORY/commits/main" --jq .sha
+          if ($LASTEXITCODE) { exit 1 }
+          if ($head -ne $env:GITHUB_SHA) { throw 'A newer commit is on main' }
+          gh release create $env:TAG dist/x86_64-pc-windows-msvc/release/yarust-browser.exe --target $env:GITHUB_SHA --title "YaRust $env:TAG" --generate-notes --latest
