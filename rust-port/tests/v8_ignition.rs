@@ -145,7 +145,7 @@ fn numeric_conversion_and_comparison() {
 }
 
 #[test]
-#[ignore = "requires browser.dll 26.11.3.960 Windows x64"]
+#[ignore = "requires browser.dll 26.11.2.1267 or 26.11.3.960 Windows x64"]
 fn opcode_table_matches_installed_dll() {
     use std::{
         fs::File,
@@ -155,7 +155,13 @@ fn opcode_table_matches_installed_dll() {
     let dir = PathBuf::from(std::env::var_os("YANDEX_COMPAT_DIR").unwrap());
     let mut file = File::open(dir.join("browser.dll")).unwrap();
     let mut sizes = [0u8; 215 * 3];
-    file.seek(SeekFrom::Start(0x1142ffa0)).unwrap();
+    let (lengths_offset, handlers_offset, delta) = match dir.file_name().unwrap().to_str().unwrap()
+    {
+        "26.11.2.1267" => (0x11310eb0, 0x112a04b0, 0x1400),
+        "26.11.3.960" => (0x1142ffa0, 0x113bf6e0 - 12 * 24, 0xa00),
+        other => panic!("unsupported browser.dll version {other}"),
+    };
+    file.seek(SeekFrom::Start(lengths_offset)).unwrap();
     file.read_exact(&mut sizes).unwrap();
     for (i, (name, lengths)) in OPCODES.iter().enumerate() {
         assert_eq!(
@@ -169,7 +175,7 @@ fn opcode_table_matches_installed_dll() {
     }
     for (index, opcode) in (0..=0xc5).chain([0xd5, 0xd6]).enumerate() {
         let mut descriptor = [0u8; 24];
-        let offset = 0x113bf6e0 - 12 * 24 + index as u64 * 24;
+        let offset = handlers_offset + index as u64 * 24;
         file.seek(SeekFrom::Start(offset)).unwrap();
         file.read_exact(&mut descriptor).unwrap();
         let pointer = u64::from_le_bytes(descriptor[..8].try_into().unwrap());
@@ -182,7 +188,7 @@ fn opcode_table_matches_installed_dll() {
         };
         let expected = format!("{name}Handler\0");
         let mut bytes = vec![0; expected.len()];
-        file.seek(SeekFrom::Start(pointer - 0x180000000 - 0xa00))
+        file.seek(SeekFrom::Start(pointer - 0x180000000 - delta))
             .unwrap();
         file.read_exact(&mut bytes).unwrap();
         assert_eq!(bytes, expected.as_bytes(), "{index} {name}");

@@ -18,6 +18,12 @@ jobs:
       - run: node --test tools/upstream.test.mjs
       - run: cargo test --release --locked --manifest-path rust-port/Cargo.toml
       - run: cargo test --release --locked --manifest-path rust-port/updates/Cargo.toml
+      - run: cargo build --release --locked --example yarust-version --manifest-path rust-port/Cargo.toml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yarust-version-Windows-x64
+          path: rust-port/target/release/examples/yarust-version.exe
+          if-no-files-found: error
       - id: targets
         shell: pwsh
         run: |
@@ -25,7 +31,7 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
           $browser = $metadata.packages.targets | Where-Object { $_.name -eq 'yarust-browser' -and $_.kind -contains 'bin' }
           if ($browser) { 'browser=yes' >> $env:GITHUB_OUTPUT }
-          else { 'Library only. No executable to release.' >> $env:GITHUB_STEP_SUMMARY }
+          else { 'Version page example available in Artifacts. Full browser target is absent.' >> $env:GITHUB_STEP_SUMMARY }
   publish:
     needs: verify
     if: needs.verify.outputs.browser == 'yes' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'versh72/yarust-browser'

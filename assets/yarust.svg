@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="246" viewBox="0 0 1200 246" role="img" aria-labelledby="title">
+  <title id="title">YaRust · Windows x64</title>
+  <defs>
+    <linearGradient id="bg"><stop stop-color="#131a26"/><stop offset="1" stop-color="#202838"/></linearGradient>
+    <linearGradient id="orange" x2="1" y2="1"><stop stop-color="#ffbf72"/><stop offset="1" stop-color="#ff713d"/></linearGradient>
+    <pattern id="dots" width="23" height="23" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.5" fill="#435167"/></pattern>
+  </defs>
+  <rect width="1200" height="246" fill="url(#bg)" rx="24"/>
+  <rect x="650" y="12" width="525" height="222" fill="url(#dots)"/>
+  <g transform="translate(60 53)">
+    <path d="M0 0h38l41 57-19 27z" fill="#fff6ea"/>
+    <path d="M103 0h39L81 87v50H49V77z" fill="url(#orange)"/>
+    <text x="169" y="99" font-family="Segoe UI,Arial,sans-serif" font-size="108" font-weight="700" letter-spacing="-5" fill="#fff">Ya<tspan fill="#ff985e">Rust</tspan></text>
+  </g>
+  <g stroke-width="3">
+    <rect x="832" y="38" width="268" height="142" rx="14" fill="#202c41" stroke="#64758a"/>
+    <rect x="798" y="69" width="268" height="142" rx="14" fill="#131a26" stroke="#ffc28a"/>
+    <path stroke="#64758a" d="M800 103h265"/>
+    <path stroke="#ff985e" stroke-width="8" stroke-linecap="round" d="M818 86h0m15 0h0m15 0h0"/>
+    <path d="M838 139l18 17-18 17m32 0h26" fill="none" stroke="#ff985e" stroke-width="6" stroke-linejoin="round"/>
+  </g>
+  <text x="921" y="164" fill="#fff" font-family="Consolas,monospace" font-size="25">win64</text>
+</svg>

@@ -4,6 +4,9 @@
 use crate::snapshot::Primitive;
 use crate::v8_ignition::{Bytecode, Error};
 
+#[path = "webui_handler.rs"]
+pub mod webui;
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum CompileError {
     Syntax(usize),

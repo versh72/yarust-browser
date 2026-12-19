@@ -12,3 +12,16 @@ path = "recovered.rs"
 brotli-decompressor = "6.4.2"
 flate2 = "1.1.11"
 simd-adler32 = "0.3.10"
+scraper = { version = "0.24", default-features = false }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Wdk_System_SystemServices",
+    "Win32_System_SystemInformation",
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_System_LibraryLoader",
+    "Win32_System_DataExchange",
+    "Win32_System_Memory",
+    "Win32_UI_WindowsAndMessaging",
+] }

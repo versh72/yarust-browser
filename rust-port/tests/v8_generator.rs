@@ -215,9 +215,14 @@ fn reuse_and_short_circuit() {
 }
 
 #[test]
-#[ignore = "uses resources.pak resource IDs of 26.11.3.960"]
+#[ignore = "uses resources.pak of 26.11.2.1267 or 26.11.3.960"]
 fn packed_expressions() {
     let dir = std::path::PathBuf::from(std::env::var_os("YANDEX_COMPAT_DIR").unwrap());
+    let (expressions, letters) = match dir.file_name().unwrap().to_str().unwrap() {
+        "26.11.2.1267" => (56507, 56577),
+        "26.11.3.960" => (56537, 56610),
+        other => panic!("unsupported resources.pak version {other}"),
+    };
     let pack = Pack::open(dir.join("resources.pak")).unwrap();
     let mut bytes = Vec::new();
     let mut id = None;
@@ -293,10 +298,10 @@ fn packed_expressions() {
     for (n, want) in [(9., 9.), (10., 99.), (99., 99.), (1000., 9999.)] {
         assert_eq!(upper.call(&[Number(n)]), Ok(Number(want)));
     }
-    let present = extract(56537, "function Pi(dt){if(dt!==null)");
+    let present = extract(expressions, "function Pi(dt){if(dt!==null)");
     assert_eq!(present.call(&[Null]), Ok(Undefined));
     assert_eq!(present.call(&[Boolean(false)]), Ok(Boolean(false)));
-    let letter = extract(56610, "function ur(e){const t=e|32;");
+    let letter = extract(letters, "function ur(e){const t=e|32;");
     for c in 0u8..=127 {
         assert_eq!(
             letter.call(&[Number(c as f64)]),
@@ -317,14 +322,35 @@ fn packed_expressions() {
             );
         }
     }
-    let interpolate = extract(758, "function pr(t,e,i){return t*");
+    let interpolate = extract(
+        758,
+        if dir.ends_with("26.11.2.1267") {
+            "function or(t,e,i){return t*(1-i)"
+        } else {
+            "function pr(t,e,i){return t*(1-i)"
+        },
+    );
     let fraction = extract(758, "function(t){return t>0&&t<1}");
-    let normalize = extract(759, "function xp(e,t,n){return t===n?");
+    let normalize = if dir.ends_with("26.11.2.1267") {
+        let equal = extract(759, "function pa(e,t){return e===t}");
+        for (x, y, want) in [
+            (Null, Undefined, false),
+            (Null, Null, true),
+            (Number(-0.), Number(0.), true),
+            (Number(f64::NAN), Number(f64::NAN), false),
+        ] {
+            assert_eq!(equal.call(&[x, y]), Ok(Boolean(want)));
+        }
+        // The newer pack adds the normalization helper. Keep its regression cases on both builds.
+        compile("function normalize(e,t,n){return t===n?0:(e-t)/(n-t)}").unwrap()
+    } else {
+        extract(759, "function xp(e,t,n){return t===n?")
+    };
     let cmp = extract(18631, "function i(e,t){return e<t?");
     let uint = extract(34091, "function toUInt32(x){return x>>>0;");
-    let same = extract(56537, "function __r(t,r){return t===r||");
-    let default = extract(56537, "function(S,R,L){return R!==void 0?");
-    let median = extract(56537, "function(r,a,o){return a<=r&&r<=o||");
+    let same = extract(expressions, "function __r(t,r){return t===r||");
+    let default = extract(expressions, "function(S,R,L){return R!==void 0?");
+    let median = extract(expressions, "function(r,a,o){return a<=r&&r<=o||");
     assert_eq!(
         default.call(&[Number(1.0), Undefined, Number(2.0)]),
         Ok(Number(2.0))

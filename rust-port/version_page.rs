@@ -6,6 +6,7 @@ use std::io::{self, Write};
 pub struct VersionPageProcess {
     executable: String,
     command_line: String,
+    version: &'static str,
 }
 
 #[cfg(all(windows, target_pointer_width = "64"))]
@@ -50,9 +51,17 @@ impl VersionPageProcess {
             len += 1;
         }
         Ok(Self {
+            version: crate::install_details::BROWSER_VERSION.to_str().map_err(io::Error::other)?,
             executable: std::env::current_exe()?.to_string_lossy().into_owned(),
             command_line: String::from_utf16_lossy(unsafe { std::slice::from_raw_parts(ptr, len) }),
         })
+    }
+
+    pub(crate) fn for_pack(mut self, dir: &std::path::Path) -> Self {
+        if dir.ends_with("26.11.3.960") {
+            self.version = "26.11.3.960";
+        }
+        self
     }
 
     pub fn write_html<'a>(&'a self, resources: &Pack,
@@ -63,7 +72,7 @@ impl VersionPageProcess {
 
     fn process_value(&self, key: &str) -> Option<&str> {
         match key {
-            "version" => crate::install_details::BROWSER_VERSION.to_str().ok(),
+            "version" => Some(self.version),
             "js_version" => Some(crate::snapshot::V8_VERSION),
             "executable_path" => Some(&self.executable),
             "command_line" => Some(&self.command_line),

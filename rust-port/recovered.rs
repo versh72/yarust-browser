@@ -25,6 +25,7 @@ pub mod v8_date;
 pub mod v8_generator;
 pub mod v8_ignition;
 pub mod version_page;
+pub mod webui_document;
 
 #[cfg(test)]
 fn installed_dir() -> std::path::PathBuf {
